@@ -279,7 +279,11 @@ elseif (APPLE)
         message("OS X Deployment Target (inferred from SDK): ${DEP_OSX_TARGET}")
     endif ()
 
-    include("deps-macos.cmake")
+    if (CMAKE_SYSTEM_NAME STREQUAL "iOS" OR SLIC3R_IOS)
+        include("deps-ios.cmake")
+    else()
+        include("deps-macos.cmake")
+    endif()
 elseif (MINGW)
     message(STATUS "Building for MinGW...")
     include("deps-mingw.cmake")
@@ -323,10 +327,12 @@ include(Boost/Boost.cmake)
 # The order of includes respects the dependencies between libraries
 include(Cereal/Cereal.cmake)
 include(Qhull/Qhull.cmake)
-include(GLEW/GLEW.cmake)
 
-include(GLFW/GLFW.cmake)
-include(OpenCSG/OpenCSG.cmake)
+if (NOT SLIC3R_IOS)
+    include(GLEW/GLEW.cmake)
+    include(GLFW/GLFW.cmake)
+    include(OpenCSG/OpenCSG.cmake)
+endif ()
 
 include(TBB/TBB.cmake)
 
@@ -370,11 +376,14 @@ if (NOT JPEG_FOUND)
 endif()
 
 # flatpak builds wxwidgets separately, so it is not included in the deps target
+# iOS does not use wxWidgets (replaced by native SwiftUI/UIKit)
 set(WXWIDGETS_PKG "")
-include(wxWidgets/wxWidgets.cmake)
-if (NOT FLATPAK)
-    set(WXWIDGETS_PKG "dep_wxWidgets")
-endif()
+if (NOT SLIC3R_IOS)
+    include(wxWidgets/wxWidgets.cmake)
+    if (NOT FLATPAK)
+        set(WXWIDGETS_PKG "dep_wxWidgets")
+    endif()
+endif ()
 
 set(FREETYPE_PKG "")
 if(NOT FREETYPE_FOUND)
@@ -397,29 +406,53 @@ if((REV_PARSE_RESULT EQUAL 0) AND (REV_PARSE_OUTPUT STREQUAL "true"))
 endif ()
 
 include(OCCT/OCCT.cmake)
-include(OpenCV/OpenCV.cmake)
 
-set(_dep_list
-    dep_Boost
-    dep_TBB
-    ${OPENSSL_PKG}
-    ${CURL_PKG}
-    ${WXWIDGETS_PKG}
-    dep_Cereal
-    dep_Draco
-    dep_NLopt
-    dep_OpenVDB
-    dep_OpenCSG
-    dep_OpenCV
-    dep_CGAL
-    dep_GLFW
-    dep_OCCT
-    ${FREETYPE_PKG}
-    ${PNG_PKG}
-    ${ZLIB_PKG}
-    ${EXPAT_PKG}
-    dep_libnoise
+if (NOT SLIC3R_IOS)
+    include(OpenCV/OpenCV.cmake)
+endif ()
+
+if (SLIC3R_IOS)
+    # iOS: minimal dependency set for core slicing engine
+    set(_dep_list
+        dep_Boost
+        dep_TBB
+        ${OPENSSL_PKG}
+        ${CURL_PKG}
+        dep_Cereal
+        dep_Draco
+        dep_NLopt
+        dep_OpenVDB
+        dep_CGAL
+        dep_OCCT
+        ${FREETYPE_PKG}
+        ${PNG_PKG}
+        ${ZLIB_PKG}
+        ${EXPAT_PKG}
+        dep_libnoise
     )
+else ()
+    set(_dep_list
+        dep_Boost
+        dep_TBB
+        ${OPENSSL_PKG}
+        ${CURL_PKG}
+        ${WXWIDGETS_PKG}
+        dep_Cereal
+        dep_Draco
+        dep_NLopt
+        dep_OpenVDB
+        dep_OpenCSG
+        dep_OpenCV
+        dep_CGAL
+        dep_GLFW
+        dep_OCCT
+        ${FREETYPE_PKG}
+        ${PNG_PKG}
+        ${ZLIB_PKG}
+        ${EXPAT_PKG}
+        dep_libnoise
+    )
+endif ()
 
 if (MSVC)
     # Experimental

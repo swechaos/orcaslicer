@@ -11,6 +11,7 @@ enum class Platform
 	Unknown,
 	Windows,
 	OSX,
+	iOS,
 	Linux,
 	BSDUnix,
 };
@@ -28,6 +29,7 @@ enum class PlatformFlavor
     GenericOSX,      // For Platform::OSX
     OSXOnX86,        // For Apple's on Intel X86 CPU
     OSXOnArm,        // For Apple's on Arm CPU
+    GenericIOS,      // For Platform::iOS (iPhone/iPad)
 };
 
 // To be called on program start-up.

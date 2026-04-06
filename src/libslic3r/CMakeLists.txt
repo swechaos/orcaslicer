@@ -573,37 +573,71 @@ set(OCCT_LIBS
     TKernel
 )
 
-target_link_libraries(libslic3r
-    PUBLIC
-        admesh
-        libigl
-        libnest2d
-        miniz
-        opencv_world
-    PRIVATE
-        ${CMAKE_DL_LIBS}
-        ${EXPAT_LIBRARIES}
-        ${OCCT_LIBS}
-        boost_libs
-        cereal::cereal
-        clipper
-        Clipper2
-        draco::draco
-        eigen
-        glu-libtess
-        JPEG::JPEG
-        libslic3r_cgal
-        mcut
-        noise::noise
-        PNG::PNG
-        qhull
-        qoi
-        semver
-        TBB::tbb
-        TBB::tbbmalloc
-        ZLIB::ZLIB
-        OpenSSL::Crypto
-    )
+if (SLIC3R_IOS)
+    # iOS build: exclude opencv_world (not available on iOS)
+    target_link_libraries(libslic3r
+        PUBLIC
+            admesh
+            libigl
+            libnest2d
+            miniz
+        PRIVATE
+            ${CMAKE_DL_LIBS}
+            ${EXPAT_LIBRARIES}
+            ${OCCT_LIBS}
+            boost_libs
+            cereal::cereal
+            clipper
+            Clipper2
+            draco::draco
+            eigen
+            glu-libtess
+            JPEG::JPEG
+            libslic3r_cgal
+            mcut
+            noise::noise
+            PNG::PNG
+            qhull
+            qoi
+            semver
+            TBB::tbb
+            TBB::tbbmalloc
+            ZLIB::ZLIB
+            OpenSSL::Crypto
+        )
+else ()
+    target_link_libraries(libslic3r
+        PUBLIC
+            admesh
+            libigl
+            libnest2d
+            miniz
+            opencv_world
+        PRIVATE
+            ${CMAKE_DL_LIBS}
+            ${EXPAT_LIBRARIES}
+            ${OCCT_LIBS}
+            boost_libs
+            cereal::cereal
+            clipper
+            Clipper2
+            draco::draco
+            eigen
+            glu-libtess
+            JPEG::JPEG
+            libslic3r_cgal
+            mcut
+            noise::noise
+            PNG::PNG
+            qhull
+            qoi
+            semver
+            TBB::tbb
+            TBB::tbbmalloc
+            ZLIB::ZLIB
+            OpenSSL::Crypto
+        )
+endif ()
 
 if(NOT WIN32)
     # Link freetype for OCCT dependency (CAD operations need font rendering)
@@ -615,8 +649,12 @@ endif()
 
 if (APPLE)
     find_library(FOUNDATION Foundation REQUIRED)
-    find_library(MODELIO ModelIO REQUIRED)
-    target_link_libraries(libslic3r PRIVATE ${FOUNDATION} ${MODELIO})
+    if (NOT SLIC3R_IOS)
+        find_library(MODELIO ModelIO REQUIRED)
+        target_link_libraries(libslic3r PRIVATE ${FOUNDATION} ${MODELIO})
+    else ()
+        target_link_libraries(libslic3r PRIVATE ${FOUNDATION})
+    endif ()
 endif ()
 
 if (TARGET OpenVDB::openvdb)

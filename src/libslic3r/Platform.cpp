@@ -4,6 +4,7 @@
 #include <boost/filesystem/operations.hpp>
 
 #if defined(__APPLE__)
+#include <TargetConditionals.h>
 #include <sys/types.h>
 #include <sys/sysctl.h>
 #include <mach/machine.h>
@@ -21,6 +22,11 @@ void detect_platform()
 	s_platform 		  = Platform::Windows;
 	s_platform_flavor = PlatformFlavor::Generic;
 #elif defined(__APPLE__)
+#if TARGET_OS_IOS || defined(SLIC3R_IOS)
+    BOOST_LOG_TRIVIAL(info) << "Platform: iOS";
+    s_platform        = Platform::iOS;
+    s_platform_flavor = PlatformFlavor::GenericIOS;
+#else
     BOOST_LOG_TRIVIAL(info) << "Platform: OSX";
     s_platform        = Platform::OSX;
     s_platform_flavor = PlatformFlavor::GenericOSX;
@@ -55,6 +61,7 @@ void detect_platform()
             }
         }
     }
+#endif // TARGET_OS_IOS
 #elif defined(__linux__)
     BOOST_LOG_TRIVIAL(info) << "Platform: Linux";
 	s_platform 		  = Platform::Linux;
@@ -114,6 +121,7 @@ std::string platform_to_string(Platform platform)
         case Platform::Unknown      : return "Unknown";
         case Platform::Windows      : return "Windows";
         case Platform::OSX          : return "OSX";
+        case Platform::iOS          : return "iOS";
         case Platform::Linux        : return "Linux";
         case Platform::BSDUnix      : return "BSDUnix";
     }
@@ -137,6 +145,7 @@ std::string platform_flavor_to_string(PlatformFlavor pf)
         case PlatformFlavor::GenericOSX      : return "GenericOSX";
         case PlatformFlavor::OSXOnX86        : return "OSXOnX86";
         case PlatformFlavor::OSXOnArm        : return "OSXOnArm";
+        case PlatformFlavor::GenericIOS      : return "GenericIOS";
     }
     assert(false);
     return "";

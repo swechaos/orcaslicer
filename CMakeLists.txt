@@ -63,6 +63,16 @@ if (APPLE)
     message(STATUS "CMAKE_OSX_DEPLOYMENT_TARGET: ${CMAKE_OSX_DEPLOYMENT_TARGET}")
 endif ()
 
+# Detect iOS build (set by cmake/ios.toolchain.cmake or manual configuration)
+if (CMAKE_SYSTEM_NAME STREQUAL "iOS" OR SLIC3R_IOS)
+    set(SLIC3R_IOS ON CACHE BOOL "Building for iOS" FORCE)
+    set(SLIC3R_GUI OFF CACHE BOOL "Disable GUI for iOS" FORCE)
+    set(BUILD_TESTS OFF CACHE BOOL "Disable tests for iOS" FORCE)
+    set(IS_CROSS_COMPILE TRUE)
+    add_definitions(-DSLIC3R_IOS=1)
+    message(STATUS "OrcaSlicer: Building for iOS (library-only mode)")
+endif ()
+
 project(OrcaSlicer)
 
 # Backward compatibility for old CMake versions
@@ -898,7 +908,15 @@ endfunction()
 # libslic3r, OrcaSlicer GUI and the OrcaSlicer executable.
 add_subdirectory(deps_src)
 add_subdirectory(src)
-set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT OrcaSlicer_app_gui)
+
+# iOS bridge library (only when building for iOS)
+if (SLIC3R_IOS)
+    add_subdirectory(src/ios)
+endif ()
+
+if (NOT SLIC3R_IOS)
+    set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT OrcaSlicer_app_gui)
+endif ()
 
 add_dependencies(gettext_make_pot hintsToPot)
 
